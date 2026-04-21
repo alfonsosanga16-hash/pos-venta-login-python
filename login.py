@@ -3,20 +3,41 @@ from flask_cors import CORS
 import mysql.connector
 
 app = Flask(__name__)
-CORS(app)
 
-# 🔌 FUNCIÓN DE CONEXIÓN (MEJOR QUE GLOBAL)
+
+
+# ✅ CORS BIEN CONFIGURADO
+CORS(app, resources={r"/*": {"origins": "*"}})
+
+# ✅ HEADERS EXTRA (para evitar errores CORS en Render)
+@app.after_request
+def after_request(response):
+    response.headers.add('Access-Control-Allow-Origin', '*')
+    response.headers.add('Access-Control-Allow-Headers', 'Content-Type,Authorization')
+    response.headers.add('Access-Control-Allow-Methods', 'GET,POST,OPTIONS')
+    return response
+
+# 🔌 CONEXIÓN A MYSQL (RAILWAY)
 def get_db():
     return mysql.connector.connect(
-        host="roundhouse.proxy.rlwy.net",  
-        user="root",                        
+        host="roundhouse.proxy.rlwy.net",
+        user="root",
         password="pjjajEubjpYyNaKgzLVWWAVOjBkQITfS",
         database="railway",
-        port=58665                        
+        port=58665
     )
 
-@app.route("/login", methods=["POST"])
+# ✅ RUTA DE PRUEBA (IMPORTANTE)
+@app.route("/")
+def home():
+    return "API funcionando 🚀"
+
+# ✅ LOGIN (POST + OPTIONS)
+@app.route("/login", methods=["POST", "OPTIONS"])
 def login():
+    if request.method == "OPTIONS":
+        return jsonify({"ok": True})
+
     try:
         data = request.get_json()
         print("DATA:", data)
@@ -32,7 +53,6 @@ def login():
         if not username or not password:
             return jsonify({"ok": False, "error": "Faltan datos"}), 400
 
-        # 🔌 conexión por request
         db = get_db()
         cursor = db.cursor(dictionary=True)
 
@@ -64,6 +84,5 @@ def login():
         return jsonify({"ok": False, "error": str(e)}), 500
 
 
-# 🚀 IMPORTANTE PARA DESARROLLO
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    app.run(host="0.0.0.0", port=5000)
